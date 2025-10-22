@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ElectroLab — Simulador de Baterias</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+  <style>
+  /* ========== Paleta oficial ElectroLab (baseada na brochura) ========== */
+  :root{
+    --blue-dark: #0A1B75;         /* fundo principal azul escuro */
+    --blue-mid: #1C2BC1;          /* tons intermediários */
+    --blue-strong: #2E2EFF;       /* azul vibrante das bordas */
+    --cyan-neon: #00FFE0;         /* verde-ciano dos títulos e ícones */
+    --text-light: #FFFFFF;        /* textos principais */
+    --text-muted: #D9D9D9;        /* textos secundários */
+    --card-bg: rgba(15,25,120,0.85);
+    --accent-glow: 0 0 20px rgba(0,255,224,0.25);
+    --max-width: 1200px;
+  }
+
+  /* Reset */
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:"Roboto",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;
+    color:var(--text-light);
+    background: linear-gradient(135deg, var(--blue-dark) 0%, var(--blue-mid) 60%, var(--blue-strong) 100%);
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+  }
+
+  /* Header */
+  header{
+    position:sticky; top:0; z-index:20;
+    backdrop-filter: blur(6px);
+    background:rgba(10,15,80,0.85);
+    border-bottom:1px solid rgba(0,255,224,0.2);
+    box-shadow:0 0 15px rgba(0,255,224,0.15);
+  }
+  .nav{
+    max-width:var(--max-width);
+    margin:0 auto;
+    padding:14px 20px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .brand{display:flex; align-items:center; gap:12px;}
+  /* Área da Logo no Header */
+  .logo-area{
+    width:48px; height:48px;
+    border-radius:12px;
+    background:linear-gradient(135deg,var(--cyan-neon),#00B8A5);
+    color:#0A1B75;
+    font-family:"Orbitron",sans-serif;
+    font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 25px rgba(0,255,224,0.4);
+    cursor: pointer; /* Para indicar que é clicável para voltar */
+  }
+  .logo-area img {
+    width: 100%; height: 100%;
+    object-fit: contain;
+    border-radius: 12px;
+  }
+  .brand h1{
+    margin:0;
+    font-size:18px;
+    font-family:"Orbitron",sans-serif;
+    color:var(--cyan-neon);
+  }
+  nav ul{display:flex;gap:10px;list-style:none;}
+  nav a{
+    color:var(--text-light);
+    text-decoration:none;
+    padding:8px 12px;
+    border-radius:8px;
+    transition:0.3s;
+  }
+  nav a:hover{
+    background:rgba(0,255,224,0.1);
+    color:var(--cyan-neon);
+    box-shadow:0 0 10px rgba(0,255,224,0.3);
+  }
+
+  /* Layout */
+  main{max-width:var(--max-width);margin:30px auto;padding:20px;display:grid;gap:28px;}
+
+  /* Botões e CTAs */
+  .btn{
+    display:inline-flex;align-items:center;gap:10px;
+    padding:12px 16px;border-radius:12px;
+    border:none;cursor:pointer;font-weight:600;
+    transition:all 0.3s;
+  }
+  .btn-primary{
+    background:linear-gradient(90deg,var(--cyan-neon),#00B8A5);
+    color:#0A1B75;
+    box-shadow:0 0 20px rgba(0,255,224,0.3);
+  }
+  .btn-primary:hover{filter:brightness(1.1);transform:translateY(-2px);}
+  .btn-ghost{
+    background:transparent;
+    border:1px solid rgba(0,255,224,0.4);
+    color:var(--cyan-neon);
+  }
+  .btn-ghost:hover{
+    background:rgba(0,255,224,0.1);
+    box-shadow:0 0 10px rgba(0,255,224,0.3);
+  }
+
+  /* Páginas */
+  .page {
+    min-height: 70vh; /* Para garantir espaço em branco */
+    display: none; /* Inicia escondido, exceto a de login */
+  }
+  .page-title {
+    font-family:"Orbitron",sans-serif;
+    color:var(--cyan-neon);
+    margin-bottom: 25px;
+    font-size: 28px;
+    border-bottom: 2px solid rgba(0,255,224,0.3);
+    padding-bottom: 10px;
+  }
+
+  /* Home & Login (shared style) */
+  #page-login, #page-home {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 30px;
+  }
+  /* Área da Logo (Maior) */
+  #home-logo, #login-logo {
+    width: 100px; height: 100px;
+    border-radius: 20px;
+    box-shadow: 0 0 30px rgba(0,255,224,0.6);
+  }
+  #page-login h2, #page-home h2 {
+    font-family:"Orbitron",sans-serif;
+    color:var(--text-light);
+    font-size: 2.5rem;
+    text-shadow: 0 0 10px rgba(0,255,224,0.5);
+  }
+  #home-buttons {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .login-form {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      width: 100%;
+      max-width: 400px;
+      padding: 30px;
+      background: rgba(10,20,90,0.9);
+      border-radius: 14px;
+      border: 1px solid rgba(0,255,224,0.15);
+  }
+  .login-form input {
+      background:rgba(20,30,100,0.8);
+      border:1px solid rgba(0,255,224,0.3);
+      color:var(--text-light);
+      border-radius:8px;
+      padding:10px 12px;
+      width: 100%;
+  }
+  
+  /* Seções & Cards */
+  section.card{
+    padding:22px;
+    border-radius:14px;
+    background:rgba(10,20,90,0.9);
+    border:1px solid rgba(0,255,224,0.15);
+    box-shadow:inset 0 0 10px rgba(0,255,224,0.08);
+  }
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  .grid-3{display:grid;grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));gap:15px;}
+  ul li{color:var(--text-muted); margin-left: 20px;}
+
+  /* Elementos específicos do simulador/ranking */
+  .panel{
+    background:rgba(5,10,50,0.7);
+    border:1px solid rgba(0,255,224,0.2);
+    border-radius:14px;
+    padding:18px;
+    display:flex;flex-direction:column;gap:12px;
+    box-shadow:inset 0 0 15px rgba(0,255,224,0.1);
+  }
+  .panel h3{color:var(--cyan-neon);font-family:"Orbitron",sans-serif;}
+  select, input, textarea{ /* Adicionado textarea */
+    background:rgba(20,30,100,0.8);
+    border:1px solid rgba(0,255,224,0.3);
+    color:var(--text-light);
+    border-radius:8px;
+    padding:8px 10px;
+  }
+  label.small{color:var(--text-muted);font-size:12px;}
+  .result-card{
+    background:rgba(20,25,90,0.7);
+    border:1px solid rgba(0,255,224,0.2);
+    border-radius:10px;
+    padding:12px;
+    display:flex;justify-content:space-between;align-items:center;
+  }
+  .little{color:var(--text-muted);}
+  .big{color:var(--cyan-neon);font-family:"Orbitron",sans-serif;}
+  .bar{
+    height:10px;
+    background:rgba(255,255,255,0.1);
+    border-radius:8px;
+    overflow:hidden;
+  }
+  .bar>i{
+    display:block;
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,var(--cyan-neon),#00B8A5);
+    transition:width 0.9s ease;
+  }
+  .rank-item{
+    background:rgba(15,20,80,0.9);
+    border:1px solid rgba(0,255,224,0.2);
+    border-radius:10px;
+    display:flex;align-items:center;gap:12px;
+    padding:10px;
+  }
+  .badge{
+    min-width:40px;height:40px;
+    border-radius:8px;
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;
+    background:linear-gradient(135deg,var(--cyan-neon),#00B8A5);
+    color:#0A1B75;
+    box-shadow:0 0 15px rgba(0,255,224,0.3);
+  }
+  .form-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap; 
+  }
+
+  .select { 
+    min-width: 140px;
+    flex: 1 1 160px; 
+  }
+
+  /* Responsive */
+  @media (max-width:980px){
+    #page-simulador .grid-2{grid-template-columns:1fr;} /* Coloca simulador e ranking em coluna */
+    .grid-2{grid-template-columns:1fr;}
+    #page-home h2, #page-login h2 {font-size: 2rem;}
+  }
+
+  /* Esconde a nav original */
+  #main-nav { display: none; }
+</style>
+</head>
+<body>
+
+  <header>
+    <div class="nav">
+      <div class="brand">
+        <div class="logo-area" id="header-logo-container" onclick="navigateTo('home')">
+          <img id="header-img" src="logo.jpeg" alt="Logo ElectroLab" onerror="this.outerHTML='EL'"/>
+          </div>
+        <div>
+          <h1>ElectroLab</h1>
+          <div style="font-size:12px;color:var(--muted)">A energia que vai mudar o mundo</div>
+        </div>
+      </div>
+
+      <button class="btn btn-ghost" id="btn-back-home" onclick="navigateTo('home')" style="display:none;">
+        ← Voltar para Início
+      </button>
+  
+    </div>
+  </header>
+
+  <main>
+
+    <div id="page-login" class="page" style="display: flex;">
+        <div class="logo-area" id="login-logo">
+            <img id="login-img" src="logo.jpeg" alt="Logo ElectroLab" onerror="this.outerHTML='EL'"/>
+        </div>
+        <h2>Acesse a Área de Simulação</h2>
+        <form class="login-form" onsubmit="event.preventDefault(); navigateTo('home');">
+            <input type="text" placeholder="Seu Nome Completo" required aria-label="Nome Completo">
+            <input type="email" placeholder="E-mail" required aria-label="E-mail">
+            <input type="password" placeholder="Criar Senha" required minlength="6" aria-label="Criar Senha">
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">Entrar no Laboratório</button>
+            <p class="little" style="margin-top: 10px; color: var(--text-muted);">Simule, compare e descubra o futuro da energia.</p>
+        </form>
+    </div>
+    <div id="page-home" class="page">
+      <div class="logo-area" id="home-logo">
+        <img id="home-img" src="logo.jpeg" alt="Logo ElectroLab" onerror="this.outerHTML='EL'"/>
+      </div>
+      <h2>A energia que vai mudar o mundo</h2>
+      <div id="home-buttons">
+        <button class="btn btn-primary" onclick="navigateTo('simulador')">Começar a simular</button>
+        <button class="btn btn-ghost" onclick="navigateTo('como')">Como funciona</button>
+        <button class="btn btn-ghost" onclick="navigateTo('impacto')">Impacto e sustentabilidade</button>
+      </div>
+    </div>
+
+    <div id="page-simulador" class="page">
+      <h2 class="page-title">Simulação</h2>
+      <div class="grid-2">
+        <aside class="panel" id="simulador-content" aria-labelledby="sim-title">
+          <h3 id="sim-title">Simulador Rápido</h3>
+
+          <div>
+            <label class="small">Escolha componentes</label>
+            <div class="form-row">
+              <select id="select-anode" class="select" aria-label="ânodo"></select>
+              <select id="select-cathode" class="select" aria-label="cátodo"></select>
+              <select id="select-electrolyte" class="select" aria-label="eletrólito"></select>
+              <select id="select-separator" class="select" aria-label="separador"></select>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; margin-top:8px;">
+            <button id="btn-simulate" class="btn btn-primary">Simular</button>
+            <button id="btn-suggest" class="btn btn-ghost">Sugerir combinações</button>
+            <button id="btn-share" class="btn btn-ghost" title="Copiar JSON dos resultados">Copiar resultado</button>
+          </div>
+
+          <div class="results" aria-live="polite">
+            <div class="result-card">
+              <div>
+                <div class="little">Tensão teórica</div>
+                <div class="big" id="out-voltage">— V</div>
+              </div>
+              <div style="width:40%">
+                <div class="little">Densidade de energia (estimada)</div>
+                <div class="big" id="out-energy">— Wh/kg</div>
+              </div>
+            </div>
+
+            <div class="result-card">
+              <div>
+                <div class="little">Estabilidade & Segurança (simpl.)</div>
+                <div class="big" id="out-stability">— /10</div>
+              </div>
+              <div style="width:40%">
+                <div class="little">Impacto ambiental (índice)</div>
+                <div class="big" id="out-impact">—</div>
+              </div>
+            </div>
+
+            <div class="result-card">
+              <div style="flex:1">
+                <div class="little">Observações / Recomendações</div>
+                <div id="out-notes" class="little" style="color:var(--muted)">Escolha componentes e clique em Simular.</div>
+              </div>
+            </div>
+
+            <div class="result-card">
+              <div style="flex:1">
+                <div class="little">Barra de eficiência</div>
+                <div class="bar" style="margin-top:8px"><i id="bar-eff"></i></div>
+              </div>
+              <div style="text-align:right">
+                <div class="little">Compartilhe e compare</div>
+                <div style="font-weight:700">ELECTROLAB</div>
+              </div>
+            </div>
+
+          </div>
+        </aside>
+
+        <section id="ranking-section" class="card">
+          <h3 style="margin-top:0">Ranking de protótipos salvos</h3>
+          <p class="little" style="margin-bottom:12px;">Simule para adicionar novos protótipos ou atualizar o ranking.</p>
+          <div class="rank" id="rank-list">
+            </div>
+        </section>
+      </div>
+    </div>
+
+
+    <div id="page-como" class="page">
+      <h2 class="page-title">Tutorial: Como o ElectroLab Funciona</h2>
+      <section class="card">
+        <h3>Entendendo o Simulador Rápido</h3>
+        <p>O ElectroLab é o seu laboratório virtual. Ele permite que você monte e compare células de bateria de forma didática e segura. Não precisa de químicos complexos, apenas alguns cliques para ver o resultado!</p>
+        <div class="grid-2" style="margin-top:15px;">
+          <div>
+            <h4>1. A Escolha dos Componentes</h4>
+            <p class="little">Para montar sua célula, você deve selecionar 4 peças-chave. Lembre-se que cada escolha afeta diretamente o desempenho e a segurança:</p>
+            <ul>
+              <li>Ânodo (Polo Negativo): Define a maior parte da capacidade de carga. Pense em materiais como Grafite ou Silício.</li>
+              <li>Cátodo (Polo Positivo): É o responsável pela tensão da bateria. Exemplos são LFP ou NMC.</li>
+              <li>Eletrólito: O meio líquido ou sólido que permite que os íons se movam entre os polos.</li>
+              <li>Separador: Uma barreira física essencial que impede o curto-circuito interno.</li>
+            </ul>
+          </div>
+          <div>
+            <h4>2. Os Resultados em Foco</h4>
+            <p class="little">Após selecionar os componentes e clicar em "Simular", nosso sistema calcula as métricas mais importantes:</p>
+            <ul>
+              <li>Tensão Teórica (V): A diferença de potencial que sua célula pode gerar.</li>
+              <li>Densidade de Energia (Wh/kg): O principal indicador. É o quanto de energia você guarda por peso.</li>
+              <li>Estabilidade e Segurança (/10): Avalia riscos como formação de dendritos e problemas térmicos.</li>
+              <li>Impacto Ambiental (Índice): Mostra a pegada da sua escolha, considerando toxicidade e abundância dos materiais.</li>
+            </ul>
+          </div>
+        </div>
+        <h4 style="margin-top:20px; color:var(--cyan-neon);">Dicas de um Engenheiro (Virtual):</h4>
+        <p class="little">Tente encontrar o equilíbrio. Materiais que dão alta energia (como Silício) costumam ter menor estabilidade. O segredo é maximizar a Barra de Eficiência!</p>
+      </section>
+      <section class="card" style="margin-top:20px;">
+        <h3>O Próximo Salto na Engenharia de Baterias</h3>
+        <p>O futuro da energia exige mais do que apenas simulação. Nosso roadmap visa integrar o conhecimento teórico à prática: </p>
+        <ul>
+          <li>Otimização de Materiais: Exploraremos a integração de IA para prever a estabilidade de novos eletrólitos sólidos, acelerando a descoberta de materiais.</li>
+          <li>Análise de Ciclo de Vida (LCA): Ferramentas para calcular a pegada de carbono completa do protótipo, desde a mineração até a reciclagem.</li>
+          <li>Conectividade e Colaboração: Permissão para que engenheiros e estudantes trabalhem em projetos compartilhados, combinando dados de simulação com resultados de laboratórios reais, para validação mútua.</li>
+          <li>Realidade Aumentada (AR): Implementação de visualizações $\text{3D}$ das células e dos processos de falha para um entendimento mais imersivo.</li>
+        </ul>
+        <p class="little" style="margin-top: 15px;">A revolução energética começa com uma simulação precisa e uma visão de longo prazo sobre a sustentabilidade do planeta.</p>
+      </section>
+    </div>
+
+    <div id="page-impacto" class="page">
+      <h2 class="page-title">Impacto e Sustentabilidade</h2>
+      <div class="grid-2">
+        <section class="card">
+          <h3>O Índice de Impacto do ElectroLab</h3>
+          <p>Nossa métrica é um convite à reflexão sobre a pegada de carbono e a criticidade dos materiais na engenharia de baterias. O índice que você vê no simulador é uma média simples dos quatro componentes escolhidos.</p>
+          <ul>
+            <li>Índice Baixo (Ideal): Materiais que são abundantes, pouco tóxicos e fáceis de reciclar (ex: sódio, ferro).</li>
+            <li>Índice Alto (Cuidado): Metais considerados críticos, tóxicos ou que exigem mineração de alto impacto (ex: cobalto, níquel).</li>
+          </ul>
+          <p style="margin-top:15px; color:var(--text-light); font-weight: 500;">Use este painel para registrar suas análises de sustentabilidade e propor alternativas mais limpas e viáveis:</p>
+          <textarea placeholder="Insira suas análises de sustentabilidade aqui..." rows="8" style="width:100%; margin-top:10px;"></textarea>
+        </section>
+
+        <section class="card">
+          <h3>Inspiração: Galeria de Materiais Sustentáveis</h3>
+          <p class="little">Um espaço para mostrar a beleza dos materiais de baixo impacto usados em pesquisas de próxima geração.</p>
+          <div class="grid-3" style="margin-top:15px;">
+            <div style="background:rgba(0,100,50,0.4); height:150px; border-radius:10px; display:flex; align-items:center; justify-content:center; color:var(--cyan-neon);">
+                <img src="https://images.unsplash.com/photo-1707783764111-502472d31ace?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTM1fHxiYXJyYSUyMGRlb3Vyb3xlbnwwfHwwfHx8MA%3D%3D&auto=format&fit=crop&q=60&w=500" alt="Imagem de Ferro" style="width:100%; height:100%; object-fit:cover; border-radius:10px;" onerror="this.outerHTML='FERRO'">
+            </div>
+            <div style="background:rgba(0,50,100,0.4); height:150px; border-radius:10px; display:flex; align-items:center; justify-content:center; color:var(--cyan-neon);">
+                <img src="https://media.istockphoto.com/id/1775257624/pt/foto/sodium-ion-batteries-metallic-sodium-and-element-symbol-3d-illustration.webp?a=1&b=1&s=612x612&w=0&k=20&c=r7QEt-DQGFnYbGn_TekBBhwsuattla3Ov4202jB90c8=" alt="Imagem de Sódio" style="width:100%; height:100%; object-fit:cover; border-radius:10px;" onerror="this.outerHTML='SÓDIO'">
+            </div>
+            <div style="background:rgba(50,50,50,0.4); height:150px; border-radius:10px; display:flex; align-items:center; justify-content:center; color:var(--cyan-neon);">
+                <img src="data:image/jpeg;base64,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" alt="Imagem de Carbono" style="width:100%; height:100%; object-fit:cover; border-radius:10px;" onerror="this.outerHTML='CARBONO'">
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+
+  </main>
+
+  <footer>
+    <div style="text-align: center; margin-top: 50px; padding: 20px; border-top: 1px solid rgba(0,255,224,0.1);">
+        <div>@ELECTROLABOFICIAL</div>
+        <div style="font-size:13px">Feito com ♥ pela sua equipe — pronto pra virar projeto real</div>
+    </div>
+  </footer>
+
+  <script>
+/* ========== Dados MODIFICADOS (8 itens cada, Grafite removido) ========== */
+const ANODES = {
+  "Silicon": { nome: "Silício", potential: 0.05, capacity: 3000, stability: 4, impact: 5, note:"Altíssima capacidade teórica, expansão volumétrica grande." },
+  "Lithium metal": { nome: "Metal de Lítio", potential:0.00, capacity: 3860, stability:2, impact:6, note:"Altíssima densidade — cuidado com dendritos." },
+  "Hard Carbon (Na)": { nome: "Carbono Duro (Na)", potential:0.20, capacity: 300, stability:7, impact:3, note:"Usado em células sódio-ion." },
+  "LTO (Titanate)": { nome: "LTO (Titanato de Lítio)", potential:1.55, capacity: 175, stability:9, impact:2, note:"Vida útil muito longa, baixa energia." },
+  "Tin-Cobalt Alloy": { nome: "Liga Estanho-Cobalto", potential:0.50, capacity: 700, stability:5, impact:7, note:"Bom compromisso, caro e com cobalto." },
+  "Silicon-Carbon Comp.": { nome: "Compósito Si-Carbono", potential:0.15, capacity: 1500, stability:6, impact:4, note:"Melhora estabilidade do Silício puro." },
+  "Sodium Metal": { nome: "Metal de Sódio", potential:0.10, capacity: 1160, stability:3, impact:2, note:"Abundante, alta capacidade teórica, reativo." },
+  "Black Phosphorus": { nome: "Fósforo Preto", potential:0.40, capacity: 2500, stability:4, impact:5, note:"Pesquisa avançada, alta capacidade, expansão." }
+};
+
+const CATHODES = {
+  "LiCoO2": { nome: "Óxido de Lítio e Cobalto (LCO)", potential: 3.70, capacity: 140, stability:6, impact:6, note:"Boa energia mas uso de cobalto (impacto)." },
+  "NMC (NiMnCo)": { nome: "NMC (Níquel-Manganês-Cobalto)", potential:3.70, capacity:200, stability:6, impact:5, note:"Alta energia, mix de metais críticos." },
+  "LiFePO4": { nome: "Fosfato de Ferro e Lítio (LFP)", potential:3.40, capacity:170, stability:9, impact:2, note:"Excelente estabilidade e reciclabilidade." },
+  "Sodium Cathode": { nome: "Cátodo de Sódio (P-type)", potential:3.20, capacity:120, stability:7, impact:2, note:"Alternativa abundante para sódio-ion." },
+  "High-Ni NMC": { nome: "NMC de Alto Níquel", potential:3.85, capacity:240, stability:4, impact:7, note:"Máxima energia, menor estabilidade térmica." },
+  "Sulphur (Li-S)": { nome: "Enxofre (Li-S)", potential:2.10, capacity:500, stability:3, impact:3, note:"Altíssima capacidade, problemas de ciclo (Polissulfetos)." },
+  "LMO (Manganese)": { nome: "Óxido de Manganês (LMO)", potential:4.00, capacity:100, stability:7, impact:3, note:"Baixo custo e impacto, boa taxa de descarga." },
+  "Prussian Blue (Na)": { nome: "Azul da Prússia (Na)", potential:3.00, capacity:160, stability:8, impact:2, note:"Química de sódio promissora e segura." }
+};
+
+const ELECTROLYTES = {
+  "LiPF6 in EC/EMC": { nome: "LiPF6 em EC/EMC (Padrão)", stability:7, impact:4, note:"Eletrólito padrão Li-ion (sensível à umidade)." },
+  "Ionic Liquid": { nome: "Líquido Iônico", stability:8, impact:5, note:"Alta estabilidade térmica, custo/impacto alto." },
+  "Aqueous electrolyte": { nome: "Eletrólito Aquoso", stability:6, impact:2, note:"Mais seguro, menor janela de voltagem." },
+  "Na-based electrolyte": { nome: "Eletrólito à base de Sódio", stability:7, impact:3, note:"Para sódio-ion; formulado especialmente." },
+  "Solid State Polymer": { nome: "Polímero Sólido", stability:9, impact:6, note:"Máxima segurança, requer alta temperatura de operação." },
+  "LiPON (Glass)": { nome: "LiPON (Sólido Vítreo)", stability:10, impact:7, note:"Super estável e seguro, problemas de interface/produção." },
+  "Fluoroethylene Carb.": { nome: "Carbonato Fluoroetileno", stability:7, impact:5, note:"Aditivo para melhorar interface (SEI) do ânodo." },
+  "Concentrated Salt": { nome: "Solução Salina Concentrada", stability:8, impact:3, note:"Melhora a segurança de eletrólitos convencionais." }
+};
+
+const SEPARATORS = {
+  "Polyethylene (PE)": { nome: "Polietileno (PE)", stability:7, impact:3, note:"Comum e barato." },
+  "Glass fiber": { nome: "Fibra de Vidro", stability:6, impact:4, note:"Boa separação, custo maior." },
+  "Ceramic-coated": { nome: "Revestido Cerâmico", stability:9, impact:5, note:"Melhora segurança térmica." },
+  "Polypropylene (PP)": { nome: "Polipropileno (PP)", stability:7, impact:3, note:"Comum e barato (similar ao PE)." },
+  "Aramid fiber": { nome: "Fibra de Aramida", stability:8, impact:6, note:"Alta resistência mecânica e térmica." },
+  "Solid Electrolyte": { nome: "Eletrólito Sólido", stability:10, impact:7, note:"Substitui o separador em células de estado sólido." },
+  "Micro-porous PTFE": { nome: "PTFE Micro-poroso", stability:6, impact:5, note:"Resistência química superior." },
+  "Non-woven fabric": { nome: "Tecido Não-Tecido", stability:5, impact:3, note:"Simples, usado em células secundárias mais baratas." }
+};
+
+/* ========== Helper & DOM (Navegação modificada para começar no login) ========== */
+const select = (id) => document.getElementById(id);
+const out = (id) => document.getElementById(id);
+
+function navigateTo(pageId) {
+    const pages = ['login', 'home', 'simulador', 'como', 'impacto'];
+    const backBtn = document.getElementById('btn-back-home');
+    const mainNav = document.getElementById('main-nav');
+
+    pages.forEach(id => {
+        const el = document.getElementById(`page-${id}`);
+        if (el) el.style.display = 'none';
+    });
+
+    const targetPage = document.getElementById(`page-${pageId}`);
+    if (targetPage) {
+        targetPage.style.display = (pageId === 'home' || pageId === 'login') ? 'flex' : 'block';
+    }
+
+    // Gerencia a visibilidade do botão "Voltar" e da navegação principal
+    if (pageId === 'home') {
+        backBtn.style.display = 'none';
+        mainNav.style.display = 'flex';
+    } else if (pageId === 'login') {
+        backBtn.style.display = 'none';
+        mainNav.style.display = 'none';
+    } else {
+        backBtn.style.display = 'inline-flex';
+        mainNav.style.display = 'flex';
+    }
+
+    window.scrollTo(0, 0);
+}
+
+/* preenche selects usando o campo .nome para exibir em pt-BR, mantendo key como value */
+function populateOptions(){
+  const anodeSel = select('select-anode');
+  const cathodeSel = select('select-cathode');
+  const eleSel = select('select-electrolyte');
+  const sepSel = select('select-separator');
+
+  [anodeSel, cathodeSel, eleSel, sepSel].forEach(s => { if(s) s.innerHTML = ''; });
+
+  for(const k of Object.keys(ANODES)){
+    const o = document.createElement('option'); o.value = k; o.textContent = ANODES[k].nome || k; anodeSel.appendChild(o);
+  }
+  for(const k of Object.keys(CATHODES)){
+    const o = document.createElement('option'); o.value = k; o.textContent = CATHODES[k].nome || k; cathodeSel.appendChild(o);
+  }
+  for(const k of Object.keys(ELECTROLYTES)){
+    const o = document.createElement('option'); o.value = k; o.textContent = ELECTROLYTES[k].nome || k; eleSel.appendChild(o);
+  }
+  for(const k of Object.keys(SEPARATORS)){
+    const o = document.createElement('option'); o.value = k; o.textContent = SEPARATORS[k].nome || k; sepSel.appendChild(o);
+  }
+
+  // defaults
+  anodeSel.value = "Silicon";
+  cathodeSel.value = "LiFePO4";
+  eleSel.value = "Solid State Polymer";
+  sepSel.value = "Ceramic-coated";
+}
+
+/* ========== Simulação (com lógica de variância condicional) ========== */
+function simulate(){
+  const anKey = select('select-anode').value;
+  const catKey = select('select-cathode').value;
+  const eleKey = select('select-electrolyte').value;
+  const sepKey = select('select-separator').value;
+
+  const an = ANODES[anKey];
+  const cat = CATHODES[catKey];
+  const ele = ELECTROLYTES[eleKey];
+  const sep = SEPARATORS[sepKey];
+
+  let voltage = +(cat.potential - an.potential).toFixed(3); // V
+  let capLim = Math.min(cat.capacity, an.capacity);
+  let stabilityRaw = (an.stability*0.35 + cat.stability*0.35 + ele.stability*0.2 + sep.stability*0.1);
+
+  // === LÓGICA DE VARIÂNCIA CONDICIONAL (SIMULA INSTABILIDADE DE LABORATÓRIO) ===
+  let varianceFactor = 1.0;
+  let varianceNote = "";
+
+  // Combinação 1: Metal de Lítio (ânodo) + Enxofre (cátodo) = Li-S (Notório por problemas de ciclo/tensão)
+  if (anKey === "Lithium metal" && catKey === "Sulphur (Li-S)") {
+    varianceFactor = 0.8 + Math.random() * 0.2; // 80% a 100%
+    voltage *= varianceFactor;
+    capLim *= varianceFactor;
+    stabilityRaw -= 2; // Penalidade na estabilidade
+    varianceNote = " **AVISO:** Célula Li-S - Tensão e capacidade tendem a 'fade' rapidamente. Resultados instáveis.";
+  }
+  // Combinação 2: Metal de Sódio (ânodo) + Eletrólito Aquoso (eletrólito) (Pode causar decomposição/gaseamento)
+  else if ((anKey === "Sodium Metal" || anKey === "Lithium metal") && eleKey === "Aqueous electrolyte") {
+    varianceFactor = 0.5 + Math.random() * 0.3; // 50% a 80%
+    stabilityRaw -= 3; // Grande penalidade na estabilidade
+    voltage *= varianceFactor;
+    varianceNote = " **RISCO DE SEGURANÇA:** Metal alcalino e eletrólito aquoso - Alta instabilidade e decomposição. Valores subestimados.";
+  }
+  // Combinação 3: Ânodo de Silício + Cátodo de Alto Níquel (NMC) + Eletrólito Sólido
+  else if (anKey === "Silicon" && catKey === "High-Ni NMC" && eleKey === "Solid State Polymer") {
+    varianceFactor = 1.0 + Math.random() * 0.1; // 100% a 110% (Bônus potencial)
+    capLim *= varianceFactor;
+    stabilityRaw += 0.5; // Bônus potencial
+    varianceNote = " **POTENCIAL MÁXIMO:** Próxima geração de estado sólido. A expansão do Si é o desafio (Aqui, assumimos mitigação).";
+  }
+
+  // === FIM DA LÓGICA DE VARIÂNCIA CONDICIONAL ===
+
+  const energy_Whkg = +(voltage * capLim / 1000).toFixed(1); // Cap está em mAh/g, logo /1000 para Wh/kg
+  
+  const stability = Math.max(1, Math.min(10, stabilityRaw));
+  const stabilityScore = Math.round(stability * 10) / 10;
+
+  const impactRaw = (an.impact + cat.impact + ele.impact + sep.impact) / 4;
+  const impactIndex = Math.round(impactRaw * 10) / 10;
+
+  let notes = [];
+  if (voltage <= 0.5) notes.push("Tensão muito baixa/nula — combinação fisicamente inválida.");
+  if (stabilityScore <= 4) notes.push("Baixa estabilidade — atenção a segurança e ciclos.");
+  if (impactIndex >= 6.5) notes.push("Impacto ambiental alto — uso intenso de metais críticos.");
+  if (energy_Whkg >= 300) notes.push("Recorde de Densidade de Energia Estimada! (Protótipo de alto risco).");
+  if (energy_Whkg < 100) notes.push("Densidade baixa — aplicação mais indicada para baixo custo/segurança.");
+
+  if(varianceNote) notes.push(varianceNote);
+
+  const energyNormalized = Math.min(1, energy_Whkg / 400); // Normaliza para um máximo de 400 Wh/kg
+  const stabilityNormalized = stabilityScore / 10;
+  const impactNormalized = 1 - Math.min(1, impactIndex / 10);
+
+  const efficiency = Math.round((energyNormalized*0.5 + stabilityNormalized*0.35 + impactNormalized*0.15) * 100);
+
+  out('out-voltage').textContent = (isNaN(voltage) || voltage < 0 ? "INVALIDO" : voltage.toFixed(2) + " V");
+  out('out-energy').textContent = (isFinite(energy_Whkg) ? energy_Whkg + " Wh/kg" : "—");
+  out('out-stability').textContent = stabilityScore.toFixed(1) + " /10";
+  out('out-impact').textContent = impactIndex.toFixed(1);
+  out('out-notes').textContent = notes.length ? notes.join(" ") : "Sem observações críticas.";
+
+  const bar = document.getElementById('bar-eff').style;
+  bar.width = efficiency + '%';
+
+  window.lastResult = {
+    anode: anKey, cathode: catKey, electrolyte: eleKey, separator: sepKey,
+    voltage, energy_Whkg, stabilityScore, impactIndex, efficiency, notes
+  };
+
+  if(voltage > 0.5 && isFinite(energy_Whkg)){
+      addToRanking({
+        title: `${CATHODES[catKey].nome || catKey} + ${ANODES[anKey].nome || anKey}`,
+        energy: energy_Whkg,
+        notes: notes.length ? notes.join(" ") : "Sem observações críticas.",
+        score: efficiency
+      });
+  }
+}
+
+/* ========== Ranking (idempotente) ========== */
+const RANK_LIMIT = 6;
+const rankListEl = document.getElementById('rank-list');
+let savedPrototypes = []; // Armazenamento em memória dos protótipos
+
+// Popula o ranking inicial (removendo os dados estáticos do HTML)
+function populateInitialRanking() {
+  savedPrototypes = [
+    { title: "LFP + LTO", energy: 90, notes: "Vida útil muito longa, ideal para sistemas estacionários.", score: 85 },
+    { title: "NMC + Silício", energy: 230, notes: "Alta energia, instabilidade controlada com aditivos.", score: 75 },
+    { title: "Sódio + Carbono Duro", energy: 110, notes: "Alternativa abundante e de baixo custo.", score: 80 }
+  ];
+  // Re-renderiza a lista inicial
+  renderRanking();
+}
+
+function addToRanking(item){
+  const existingIndex = savedPrototypes.findIndex(i => i.title === item.title);
+  
+  if(existingIndex !== -1){
+    // Se existir, atualiza se o novo resultado for melhor (maior energia)
+    if(item.energy > savedPrototypes[existingIndex].energy){
+      savedPrototypes[existingIndex] = item;
+    }
+  } else {
+    // Se não existir, adiciona o novo item
+    savedPrototypes.push(item);
+  }
+  
+  // Garante que o ranking está ordenado e renderizado
+  renderRanking();
+}
+
+function renderRanking(){
+    // Ordena por energia (decrescente) e limita ao RANK_LIMIT
+    savedPrototypes.sort((a,b) => b.energy - a.energy);
+    const nodes = savedPrototypes.slice(0, RANK_LIMIT);
+
+    rankListEl.innerHTML = '';
+    nodes.forEach((item, idx) => {
+        const newEl = document.createElement('div');
+        newEl.className = 'rank-item';
+        newEl.innerHTML = `<div class="badge">${idx+1}</div>
+            <div style="flex:1"><strong>${item.title}</strong><div class="little">${item.notes}</div></div>
+            <div style="min-width:96px;text-align:right">${item.energy.toFixed(0)} Wh/kg</div>`; // .toFixed(0) para mostrar número inteiro, como no exemplo
+        rankListEl.appendChild(newEl);
+    });
+}
+
+
+/* ========== Sugestões (demo) ========== */
+function suggestCombinations(){
+  const combos = [];
+  // Simplesmente gera uma lista de combinações e calcula o score
+  for(const aKey of Object.keys(ANODES)){
+    for(const cKey of Object.keys(CATHODES)){
+      for(const eKey of Object.keys(ELECTROLYTES)){
+        for(const sKey of Object.keys(SEPARATORS)){
+          const an = ANODES[aKey], cat = CATHODES[cKey], ele = ELECTROLYTES[eKey], sep = SEPARATORS[sKey];
+          const voltage = cat.potential - an.potential;
+          const capLim = Math.min(cat.capacity, an.capacity);
+          const energy = voltage * capLim / 1000;
+          const stability = (an.stability*0.35 + cat.stability*0.35 + ele.stability*0.2 + sep.stability*0.1);
+          const impact = (an.impact + cat.impact + ele.impact + sep.impact) / 4;
+          
+          if(voltage <= 0.5 || energy <= 0) continue; // Filtra combinações inválidas
+
+          const energyNormalized = Math.min(1, energy / 400);
+          const stabilityNormalized = stability/10;
+          const impactNormalized = 1 - Math.min(1, impact/10);
+          const score = energyNormalized*0.5 + stabilityNormalized*0.35 + impactNormalized*0.15;
+          combos.push({aKey,cKey,eKey,sKey,energy,score,impact});
+        }
+      }
+    }
+  }
+  combos.sort((x,y) => (y.score - x.score));
+  const top3 = combos.slice(0,3);
+  const msg = top3.map((c,i)=>`${i+1}. ${CATHODES[c.cKey].nome || c.cKey} + ${ANODES[c.aKey].nome || c.aKey} → ${Math.round(c.energy)} Wh/kg (impact ${Math.round(c.impact*10)/10})`).join("\n");
+  alert("Sugestões (demo IA heurística - Top 3): \n\n" + msg + "\n\n(A IA real consideraria mais fatores como custo e vida útil.)");
+}
+
+/* copia resultado em JSON */
+function copyResult(){
+  if(!window.lastResult){ alert("Execute uma simulação primeiro."); return; }
+  const str = JSON.stringify(window.lastResult, null, 2);
+  navigator.clipboard?.writeText(str).then(()=>alert("Resultado copiado para a área de transferência."), ()=>alert("Não foi possível copiar."));
+}
+
+/* ========== Init ========== */
+document.addEventListener('DOMContentLoaded', ()=>{
+  populateOptions();
+  document.getElementById('btn-simulate').addEventListener('click', simulate);
+  document.getElementById('btn-suggest').addEventListener('click', suggestCombinations);
+  document.getElementById('btn-share').addEventListener('click', copyResult);
+
+  // Navegação inicial: Começa na tela de login
+  navigateTo('login');
+  
+  // Popula o ranking inicial (mesmo que a página não seja visível ainda)
+  populateInitialRanking();
+
+  // Simulação inicial para popular os resultados na tela
+  simulate();
+});
+</script>
+
+</body>
+</html>
